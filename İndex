@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BigBag QR Okutma</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f4f7;
+      text-align: center;
+      padding: 20px;
+      margin: 0;
+    }
+    h2 { color: #243447; }
+    #reader {
+      max-width: 450px;
+      width: 100%;
+      margin: 20px auto;
+    }
+    #sonuc {
+      background: white;
+      padding: 18px;
+      border-radius: 12px;
+      font-size: 19px;
+      font-weight: bold;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    .bilgi {
+      color: #526170;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>BigBag QR Okutma</h2>
+  <p class="bilgi">BigBag üzerindeki QR kodu kameraya gösterin.</p>
+
+  <div id="reader"></div>
+  <div id="sonuc">Kamera başlatılıyor...</div>
+
+<script>
+const KAYIT_ADRESI =
+"https://script.google.com/macros/s/AKfycbzMAFDHCkVdJCzxIW6ZtcGP7jwAv2gMpcvWUiSm6yRGHNRdkeyoPfe_Df2QBApYq17V/exec";
+
+let tarayici;
+let islemDevamEdiyor = false;
+
+function mesaj(yazi, renk) {
+  const alan = document.getElementById("sonuc");
+  alan.innerText = yazi;
+  alan.style.color = renk;
+}
+
+function qrBasarili(metin) {
+  if (islemDevamEdiyor) return;
+
+  islemDevamEdiyor = true;
+  tarayici.pause(true);
+
+  mesaj("QR kod okundu. Kaydediliyor...", "#243447");
+
+  const callback = "qrCevap" + Date.now();
+
+  window[callback] = function(cevap) {
+    delete window[callback];
+    document.getElementById(callback)?.remove();
+
+    if (cevap.success) {
+      mesaj(
+        "KAYIT BAŞARILI\nLot: " + cevap.data.lot +
+        "\nSatır: " + cevap.data.satir,
+        "#087443"
+      );
+    } else {
+      mesaj("KAYIT HATASI\n" + cevap.error, "#c62828");
+    }
+
+    setTimeout(function() {
+      islemDevamEdiyor = false;
+      tarayici.resume();
+      mesaj("Sonraki QR kodunu okutabilirsiniz.", "#243447");
+    }, 2000);
+  };
+
+  const script = document.createElement("script");
+  script.id = callback;
+  script.onerror = function() {
+    delete window[callback];
+    script.remove();
+    mesaj("Sunucuya ulaşılamadı. Bağlantıyı kontrol edin.", "#c62828");
+
+    setTimeout(function() {
+      islemDevamEdiyor = false;
+      tarayici.resume();
+    }, 2500);
+  };
+
+  script.src = KAYIT_ADRESI +
+    "?qr=" + encodeURIComponent(metin) +
+    "&callback=" + callback;
+
+  document.body.appendChild(script);
+}
+
+async function kamerayiBaslat() {
+  try {
+    tarayici = new Html5Qrcode("reader");
+
+    await tarayici.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 250, height: 250 } },
+      qrBasarili
+    );
+
+    mesaj("Arka kamera hazır. QR kodu okutabilirsiniz.", "#087443");
+
+  } catch (hata) {
+    mesaj("Kamera açılamadı: " + hata, "#c62828");
+  }
+}
+
+kamerayiBaslat();
+</script>
+</body>
+</html>

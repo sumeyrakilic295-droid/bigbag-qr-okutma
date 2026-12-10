@@ -120,19 +120,6 @@
 
   <div id="reader"></div>
 
-  <input
-    type="file"
-    id="qrFoto"
-    accept="image/*"
-    capture="environment"
-    style="display:none"
-    onchange="fotograftanQrOku(event)"
-  >
-
-  <button type="button" onclick="fotoCek()">
-    QR KOD FOTOĞRAFI ÇEK
-  </button>
-
   <div id="durum">
     Form seçenekleri yükleniyor...
   </div>
@@ -153,7 +140,6 @@
   const KAYIT_ADRESI = "https://script.google.com/macros/s/AKfycbwCpc2X5bfnCAx7kUliGbJdqxlWpzDSiTDd8P1At7T-vXZ6cD4ksFFg5fiXpmAT3hKZFw/exec";
 
 let tarayici = null;
-let qrOkuyucu = new ZXing.BrowserQRCodeReader();
 
 let lotlar = [];
 let hedefAdet = 0;
@@ -407,25 +393,6 @@ async function kamerayiDurdur() {
     kameraAcik = false;
 
   }
-
-}
-
-
-// Fotoğraf çekme
-function fotoCek() {
-
-  if (!bilgilerKontrol()) return;
-
-  hedefAdet = Number(document.getElementById("adet").value);
-
-  if (lotlar.length >= hedefAdet) {
-
-    durumYaz("Seçilen adet kadar lot zaten okutuldu.");
-
-    return;
-  }
-
-  document.getElementById("qrFoto").click();
 
 }
 

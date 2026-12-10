@@ -303,6 +303,7 @@ function bilgilerKontrol() {
 
 
 // Kamerayı başlat
+
 async function kamerayiBaslat() {
 
   if (!bilgilerKontrol()) return;
@@ -310,7 +311,6 @@ async function kamerayiBaslat() {
   hedefAdet = Number(document.getElementById("adet").value);
 
   lotlar = [];
-
   lotListesiniGuncelle();
 
   document.getElementById("kaydetButon").disabled = true;
@@ -319,8 +319,24 @@ async function kamerayiBaslat() {
 
     tarayici = new Html5Qrcode("reader");
 
+    const kameralar = await Html5Qrcode.getCameras();
+
+    if (!kameralar || kameralar.length === 0) {
+      throw new Error("Kamera bulunamadı.");
+    }
+
+    // Önce arka kamerayı bul
+    let kamera = kameralar.find(function(k) {
+      return /back|rear|environment|arka/i.test(k.label);
+    });
+
+    // Bulunamazsa listedeki son kamerayı kullan
+    if (!kamera) {
+      kamera = kameralar[kameralar.length - 1];
+    }
+
     await tarayici.start(
-      { facingMode: "environment" },
+      kamera.id,
       {
         fps: 10,
         qrbox: {
@@ -339,12 +355,11 @@ async function kamerayiBaslat() {
 
   } catch (hata) {
 
-    durumYaz(
-      "Kamera açılamadı. Fotoğraf çekerek QR okutmayı deneyebilirsiniz."
-    );
+    durumYaz("Kamera açılamadı: " + hata.message);
 
   }
 }
+
 
 
 // QR kodu okunduğunda

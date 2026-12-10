@@ -304,8 +304,9 @@ function bilgilerKontrol() {
 
 // Kamerayı başlat
 
-async function kamerayiBaslat() {
 
+// Kamerayı başlat
+async function kamerayiBaslat() {
   if (!bilgilerKontrol()) return;
 
   hedefAdet = Number(document.getElementById("adet").value);
@@ -316,33 +317,13 @@ async function kamerayiBaslat() {
   document.getElementById("kaydetButon").disabled = true;
 
   try {
-
     tarayici = new Html5Qrcode("reader");
 
-    const kameralar = await Html5Qrcode.getCameras();
-
-    if (!kameralar || kameralar.length === 0) {
-      throw new Error("Kamera bulunamadı.");
-    }
-
-    // Önce arka kamerayı bul
-    let kamera = kameralar.find(function(k) {
-      return /back|rear|environment|arka/i.test(k.label);
-    });
-
-    // Bulunamazsa listedeki son kamerayı kullan
-    if (!kamera) {
-      kamera = kameralar[kameralar.length - 1];
-    }
-
     await tarayici.start(
-      kamera.id,
+      { facingMode: "environment" },
       {
         fps: 10,
-        qrbox: {
-          width: 250,
-          height: 250
-        }
+        qrbox: { width: 250, height: 250 }
       },
       qrOkundu
     );
@@ -354,12 +335,10 @@ async function kamerayiBaslat() {
     document.getElementById("kameraButon").disabled = true;
 
   } catch (hata) {
-
-    durumYaz("Kamera açılamadı: " + hata.message);
-
+    console.error("Kamera hatası:", hata);
+    durumYaz("Kamera açılamadı: " + hata.name + " - " + hata.message);
   }
 }
-
 
 
 // QR kodu okunduğunda

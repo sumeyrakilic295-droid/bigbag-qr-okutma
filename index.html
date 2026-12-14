@@ -16,6 +16,13 @@ button:disabled { background: #9ca3af; cursor: not-allowed; }
 #reader { width: 100%; margin-top: 15px; }
 #durum { margin-top: 15px; padding: 14px; border-radius: 8px; background: #f2f4f7; white-space: pre-line; text-align: center; font-weight: bold; overflow-wrap: anywhere; }
 #lotListesi { margin-top: 15px; padding: 12px; background: #f8fafc; border-radius: 8px; white-space: pre-line; overflow-wrap: anywhere; }
+#onayPenceresi { display: none; position: fixed; inset: 0; background: #000a; z-index: 99; align-items: center; justify-content: center; padding: 20px; }
+#onayKutusu { background: white; border-radius: 14px; padding: 20px; max-width: 420px; width: 100%; box-shadow: 0 4px 24px #0006; }
+#onayBaslik { color: #b42318; font-weight: bold; font-size: 20px; text-align: center; }
+#onayMetin { margin-top: 12px; white-space: pre-line; overflow-wrap: anywhere; font-size: 16px; color: #243447; }
+.onayButonlar { display: flex; gap: 10px; }
+.onayButonlar button { margin-top: 18px; }
+#onayHayir { background: #b42318; }
 </style>
 </head>
 <body>
@@ -46,14 +53,24 @@ button:disabled { background: #9ca3af; cursor: not-allowed; }
   <button id="kaydetButon" onclick="kaydet()" disabled>SEVKİYATI KAYDET</button>
 </div>
 
+<div id="onayPenceresi">
+  <div id="onayKutusu">
+    <div id="onayBaslik">⚠ UYGUNSUZ LOT</div>
+    <div id="onayMetin"></div>
+    <div class="onayButonlar">
+      <button id="onayHayir">EKLEME</button>
+      <button id="onayEvet">YİNE DE EKLE</button>
+    </div>
+  </div>
+</div>
+
 <script>
-// Form seçenekleri + sevkiyat kaydı (mevcut, çalışan Apps Script)
+// Sevkiyat kayıt / form seçenekleri (mevcut Apps Script)
 const KAYIT_ADRESI = "https://script.google.com/macros/s/AKfycbwCpc2X5bfnCAx7kUliGbJdqxlWpzDSiTDd8P1At7T-vXZ6cD4ksFFg5fiXpmAT3hKZFw/exec";
-  
-// Nem / elek kontrolü (sevkiyat dosyasındaki script'in yeni web uygulaması)
-// -> Dağıtımdan çıkan /exec ile biten adresi buraya yazın
+
+// Nem / elek kontrolü (yeni Apps Script web uygulaması) -> KENDİ ADRESİNİZİ YAZIN
 const KONTROL_ADRESI = "https://script.google.com/macros/s/AKfycbyQq8vAfMrWACMuD7Z-_RhEti2TDDx3-mIFhTa68r2XU9inWFu1ng3_uS-7NmzLLZ1-/exec";
-  
+
 let tarayici = null;
 let lotlar = [];
 let hedefAdet = 0;
@@ -188,6 +205,25 @@ async function kamerayiBaslat() {
   }
 }
 
+// Sayfa içi onay penceresi (tarayıcı confirm() penceresi telefonda kamerayı dondurduğu için)
+function onayIste(metin) {
+  return new Promise(function(resolve) {
+    const pencere = document.getElementById("onayPenceresi");
+    document.getElementById("onayMetin").innerText = metin;
+    pencere.style.display = "flex";
+
+    function bitir(sonuc) {
+      pencere.style.display = "none";
+      document.getElementById("onayEvet").onclick = null;
+      document.getElementById("onayHayir").onclick = null;
+      resolve(sonuc);
+    }
+
+    document.getElementById("onayEvet").onclick = function() { bitir(true); };
+    document.getElementById("onayHayir").onclick = function() { bitir(false); };
+  });
+}
+
 // QR kodu okunduğunda
 async function qrOkundu(metin) {
   if (kilit || lotlar.length >= hedefAdet) return;
@@ -229,11 +265,17 @@ async function qrOkundu(metin) {
     durumYaz(bilgi);
 
     if (!b.ok) {
-      const onay = confirm(
-        "⚠ UYGUNSUZ LOT\n\n" + bilgi + "\n\n" +
+      // Onay sorulurken kamerayı durdur, sonra devam ettir
+      try { tarayici.pause(true); } catch (e) {}
+
+      const onay = await onayIste(
+        bilgi + "\n\n" +
         b.nedenler.join("\n") +
         "\n\nYine de sevkiyata eklensin mi?"
       );
+
+      try { tarayici.resume(); } catch (e) {}
+
       if (!onay) {
         reddedilen[lot] = Date.now();
         durumYaz(bilgi + "\n\n❌ Onaylanmadı, lot eklenmedi.");

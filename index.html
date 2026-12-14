@@ -1,102 +1,25 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sevkiyat QR Okutma</title>
-
-  <script src="https://unpkg.com/html5-qrcode"></script>
-
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f2f4f7;
-      margin: 0;
-      padding: 15px;
-    }
-
-    .kutu {
-      max-width: 520px;
-      margin: auto;
-      background: white;
-      padding: 20px;
-      border-radius: 14px;
-      box-shadow: 0 2px 12px #0001;
-    }
-
-    h2 {
-      text-align: center;
-      color: #243447;
-    }
-
-    label {
-      display: block;
-      margin-top: 15px;
-      font-weight: bold;
-      color: #344054;
-    }
-
-    input, select {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 12px;
-      margin-top: 7px;
-      border: 1px solid #ccd2da;
-      border-radius: 8px;
-      font-size: 16px;
-      background: white;
-    }
-
-    button {
-      width: 100%;
-      padding: 14px;
-      margin-top: 18px;
-      border: 0;
-      border-radius: 8px;
-      background: #176b45;
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    button:disabled {
-      background: #9ca3af;
-      cursor: not-allowed;
-    }
-
-    #reader {
-      width: 100%;
-      margin-top: 15px;
-    }
-
-    #durum {
-      margin-top: 15px;
-      padding: 14px;
-      border-radius: 8px;
-      background: #f2f4f7;
-      white-space: pre-line;
-      text-align: center;
-      font-weight: bold;
-      overflow-wrap: anywhere;
-    }
-
-    #lotListesi {
-      margin-top: 15px;
-      padding: 12px;
-      background: #f8fafc;
-      border-radius: 8px;
-      white-space: pre-line;
-      overflow-wrap: anywhere;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sevkiyat QR Okutma</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+body { font-family: Arial, sans-serif; background: #f2f4f7; margin: 0; padding: 15px; }
+.kutu { max-width: 520px; margin: auto; background: white; padding: 20px; border-radius: 14px; box-shadow: 0 2px 12px #0001; }
+h2 { text-align: center; color: #243447; }
+label { display: block; margin-top: 15px; font-weight: bold; color: #344054; }
+input, select { width: 100%; box-sizing: border-box; padding: 12px; margin-top: 7px; border: 1px solid #ccd2da; border-radius: 8px; font-size: 16px; background: white; }
+button { width: 100%; padding: 14px; margin-top: 18px; border: 0; border-radius: 8px; background: #176b45; color: white; font-size: 16px; font-weight: bold; cursor: pointer; }
+button:disabled { background: #9ca3af; cursor: not-allowed; }
+#reader { width: 100%; margin-top: 15px; }
+#durum { margin-top: 15px; padding: 14px; border-radius: 8px; background: #f2f4f7; white-space: pre-line; text-align: center; font-weight: bold; overflow-wrap: anywhere; }
+#lotListesi { margin-top: 15px; padding: 12px; background: #f8fafc; border-radius: 8px; white-space: pre-line; overflow-wrap: anywhere; }
+</style>
 </head>
-
 <body>
-
 <div class="kutu">
-
   <h2>Sevkiyat QR Okutma</h2>
 
   <label>Sevkiyat</label>
@@ -114,49 +37,38 @@
   <label>Adet</label>
   <select id="adet"></select>
 
-  <button id="kameraButon" onclick="kamerayiBaslat()">
-    LOT OKUTMAYA BAŞLA
-  </button>
+  <button id="kameraButon" onclick="kamerayiBaslat()">LOT OKUTMAYA BAŞLA</button>
 
   <div id="reader"></div>
+  <div id="durum">Form seçenekleri yükleniyor...</div>
+  <div id="lotListesi">Henüz lot okutulmadı.</div>
 
-  <div id="durum">
-    Form seçenekleri yükleniyor...
-  </div>
-
-  <div id="lotListesi">
-    Henüz lot okutulmadı.
-  </div>
-
-  <button id="kaydetButon" onclick="kaydet()" disabled>
-    SEVKİYATI KAYDET
-  </button>
-
+  <button id="kaydetButon" onclick="kaydet()" disabled>SEVKİYATI KAYDET</button>
 </div>
 
 <script>
+// Form seçenekleri + sevkiyat kaydı (mevcut, çalışan Apps Script)
+const KAYIT_ADRESI = "https://script.google.com/macros/s/AKfycbwCpc2X5bfnCAx7kUliGbJdqxlWpzDSiTDd8P1At7T-vXZ6cD4ksFFg5fiXpmAT3hKZFw/exec";
 
-// Apps Script web uygulaması adresi
- const KAYIT_ADRESI = "https://script.google.com/macros/s/AKfycbyQq8vAfMrWACMuD7Z-_RhEti2TDDx3-mIFhTa68r2XU9inWFu1ng3_uS-7NmzLLZ1-/exec";
+// Nem / elek kontrolü (sevkiyat dosyasındaki script'in yeni web uygulaması)
+// -> Dağıtımdan çıkan /exec ile biten adresi buraya yazın
+const KONTROL_ADRESI = "https://script.google.com/macros/s/AKfycbyQq8vAfMrWACMuD7Z-_RhEti2TDDx3-mIFhTa68r2XU9inWFu1ng3_uS-7NmzLLZ1-/exec";
+
 let tarayici = null;
-
 let lotlar = [];
 let hedefAdet = 0;
 let kilit = false;
 let kameraAcik = false;
-
+let lotBilgi = {};
+let onayliLotlar = [];
+let reddedilen = {};
 
 // JSONP bağlantısı
-function jsonpIstek(parametreler) {
-
+function jsonpIstek(parametreler, adres) {
   return new Promise(function(resolve, reject) {
-
-    const callback = "cevap_" + Date.now() + "_" +
-      Math.floor(Math.random() * 100000);
-
+    const callback = "cevap_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
     const script = document.createElement("script");
     const sorgu = new URLSearchParams(parametreler);
-
     sorgu.set("callback", callback);
 
     const zamanAsimi = setTimeout(function() {
@@ -171,14 +83,11 @@ function jsonpIstek(parametreler) {
     }
 
     window[callback] = function(sonuc) {
-
       temizle();
-
       if (!sonuc.success) {
         reject(new Error(sonuc.error || "İşlem başarısız."));
         return;
       }
-
       resolve(sonuc.data);
     };
 
@@ -187,86 +96,58 @@ function jsonpIstek(parametreler) {
       reject(new Error("Apps Script bağlantısı kurulamadı."));
     };
 
-    script.src = KAYIT_ADRESI + "?" + sorgu.toString();
-
+    script.src = (adres || KAYIT_ADRESI) + "?" + sorgu.toString();
     document.body.appendChild(script);
-
   });
 }
 
-
-// Durum mesajı
 function durumYaz(metin) {
   document.getElementById("durum").innerText = metin;
 }
 
-
-// Form seçeneklerini doldur
 function secenekleriYukle(id, liste) {
-
   const alan = document.getElementById(id);
-
   alan.innerHTML = '<option value="">Seçiniz</option>';
-
   (liste || []).forEach(function(deger) {
-
     const option = document.createElement("option");
-
     option.value = deger;
     option.textContent = deger;
-
     alan.appendChild(option);
-
   });
 }
 
-
-// Form bilgilerini ekrana yerleştir
 function formuHazirla(alanlar) {
-
   secenekleriYukle("sevkiyat", alanlar["Sevkiyat"]);
   secenekleriYukle("sorumlu", alanlar["Sevkiyat Sorumlusu"]);
   secenekleriYukle("urun", alanlar["Ürün"]);
   secenekleriYukle("firma", alanlar["Firma"]);
   secenekleriYukle("adet", alanlar["Adet"]);
-
   durumYaz("Bilgileri doldurun ve lot okutmaya başlayın.");
 }
 
-
-// Sayfa açıldığında form seçeneklerini getir
 async function sayfayiHazirla() {
-
   try {
-
-    const alanlar = await jsonpIstek({
-      action: "options"
-    });
-
+    const alanlar = await jsonpIstek({ action: "options" });
     formuHazirla(alanlar);
-
   } catch (hata) {
-
     durumYaz("Form bilgileri alınamadı: " + hata.message);
-
   }
 }
 
-
-// Lot listesini yenile
 function lotListesiniGuncelle() {
-
   document.getElementById("lotListesi").innerText =
     lotlar.length
-      ? "Okutulan Lotlar:\n" + lotlar.join("\n")
+      ? "Okutulan Lotlar:\n" + lotlar.map(function(l) {
+          const b = lotBilgi[l];
+          if (!b) return l;
+          return l + "  |  Nem: " + (b.nem ?? "—") +
+                 "  |  Elek: " + (b.elek ?? "—") +
+                 "  " + (b.ok ? "✔" : "⚠ onaylı");
+        }).join("\n")
       : "Henüz lot okutulmadı.";
-
 }
 
-
-// Form bilgilerini kontrol et
 function bilgilerKontrol() {
-
   if (
     !document.getElementById("sevkiyat").value ||
     !document.getElementById("sorumlu").value ||
@@ -274,243 +155,159 @@ function bilgilerKontrol() {
     !document.getElementById("firma").value ||
     !document.getElementById("adet").value
   ) {
-
     durumYaz("Önce tüm sevkiyat bilgilerini doldurun.");
-
     return false;
   }
-
   return true;
 }
 
-
-// Kamerayı başlat
-
-
-// Kamerayı başlat
 async function kamerayiBaslat() {
   if (!bilgilerKontrol()) return;
 
   hedefAdet = Number(document.getElementById("adet").value);
-
   lotlar = [];
+  lotBilgi = {};
+  onayliLotlar = [];
+  reddedilen = {};
   lotListesiniGuncelle();
-
   document.getElementById("kaydetButon").disabled = true;
 
   try {
     tarayici = new Html5Qrcode("reader");
-
     await tarayici.start(
       { facingMode: "environment" },
-      {
-        fps: 10,
-        qrbox: { width: 250, height: 250 }
-      },
+      { fps: 10, qrbox: { width: 250, height: 250 } },
       qrOkundu
     );
-
     kameraAcik = true;
-
     durumYaz("Kamera hazır. " + hedefAdet + " adet QR okutun.");
-
     document.getElementById("kameraButon").disabled = true;
-
   } catch (hata) {
     console.error("Kamera hatası:", hata);
     durumYaz("Kamera açılamadı: " + hata.name + " - " + hata.message);
   }
 }
 
-
 // QR kodu okunduğunda
 async function qrOkundu(metin) {
-
   if (kilit || lotlar.length >= hedefAdet) return;
-
   kilit = true;
 
   try {
-
     const parcalar = metin.split("$");
-
     if (parcalar.length < 5) {
       durumYaz("Geçersiz QR kodu.");
       return;
     }
 
-    const lot = (
-      parcalar[3] + parcalar[4]
-    ).replace(/^0+/, "");
-
+    const lot = (parcalar[3] + parcalar[4]).replace(/^0+/, "");
     if (!/^\d+$/.test(lot)) {
       durumYaz("Lot numarası okunamadı.");
       return;
     }
-
     if (lotlar.includes(lot)) {
       durumYaz("Bu lot zaten okutuldu: " + lot);
       return;
     }
+    // Reddedilen lot kamerada durduğu sürece tekrar sorulmasın (8 sn)
+    if (reddedilen[lot] && Date.now() - reddedilen[lot] < 8000) return;
 
+    durumYaz("Lot kontrol ediliyor: " + lot);
+
+    let b;
+    try {
+      b = await jsonpIstek({ lot: lot }, KONTROL_ADRESI);
+    } catch (hata) {
+      b = { found: false, ok: false, nem: null, elek: null,
+            nedenler: ["Analiz kontrolü yapılamadı: " + hata.message] };
+    }
+
+    const bilgi = "Lot: " + lot +
+      "\nÜrün: " + (b.urun || "—") +
+      "\nNem: " + (b.nem ?? "—") +
+      "\nElek: " + (b.elek ?? "—");
+    durumYaz(bilgi);
+
+    if (!b.ok) {
+      const onay = confirm(
+        "⚠ UYGUNSUZ LOT\n\n" + bilgi + "\n\n" +
+        b.nedenler.join("\n") +
+        "\n\nYine de sevkiyata eklensin mi?"
+      );
+      if (!onay) {
+        reddedilen[lot] = Date.now();
+        durumYaz(bilgi + "\n\n❌ Onaylanmadı, lot eklenmedi.");
+        return;
+      }
+      onayliLotlar.push(lot);
+    }
+
+    lotBilgi[lot] = b;
     lotlar.push(lot);
-
     lotListesiniGuncelle();
 
     durumYaz(
-      "Okutulan: " + lotlar.length + " / " + hedefAdet +
-      "\nSon Lot: " + lot
+      "Okutulan: " + lotlar.length + " / " + hedefAdet + "\n" + bilgi +
+      (b.ok ? "\n✔ Uygun" : "\n⚠ Uygunsuz (onaylandı)")
     );
 
     if (lotlar.length === hedefAdet) {
-
       await kamerayiDurdur();
-
-      durumYaz(
-        "Tüm lotlar okutuldu. Sevkiyatı kaydedebilirsiniz."
-      );
-
+      durumYaz("Tüm lotlar okutuldu. Sevkiyatı kaydedebilirsiniz.");
       document.getElementById("kaydetButon").disabled = false;
-
     }
-
   } finally {
-
     kilit = false;
-
   }
 }
 
-
-// Kamerayı durdur
 async function kamerayiDurdur() {
-
   if (tarayici && kameraAcik) {
-
     await tarayici.stop();
-
     kameraAcik = false;
-
   }
-
 }
-
-
-// Fotoğraftaki QR kodu oku
-async function fotograftanQrOku(event) {
-
-  const dosya = event.target.files[0];
-
-  if (!dosya) return;
-
-  durumYaz("QR kod çözümlemesi yapılıyor...");
-
-  let url = null;
-
-  try {
-
-    const resim = new Image();
-
-    url = URL.createObjectURL(dosya);
-
-    resim.src = url;
-
-    await new Promise(function(resolve, reject) {
-      resim.onload = resolve;
-      resim.onerror = reject;
-    });
-
-    const sonuc = await qrOkuyucu.decodeFromImageElement(resim);
-
-    const qrMetni = sonuc.getText();
-
-    await qrOkundu(qrMetni);
-
-  } catch (hata) {
-
-    durumYaz(
-      "QR okunamadı. " + (hata.message || hata)
-    );
-
-  } finally {
-
-    if (url) URL.revokeObjectURL(url);
-
-    event.target.value = "";
-
-  }
-
-}
-
 
 // Sevkiyatı kaydet
 async function kaydet() {
-
   if (lotlar.length !== hedefAdet) {
-
     durumYaz("Seçilen adet kadar lot okutmanız gerekiyor.");
-
     return;
   }
 
   const veri = {
-
     sevkiyat: document.getElementById("sevkiyat").value,
-
     sorumlu: document.getElementById("sorumlu").value,
-
     urun: document.getElementById("urun").value,
-
     firma: document.getElementById("firma").value,
-
     adet: hedefAdet,
-
-    lotlar: lotlar
-
+    lotlar: lotlar,
+    onayliLotlar: onayliLotlar
   };
 
   const buton = document.getElementById("kaydetButon");
-
   buton.disabled = true;
-
   durumYaz("Sevkiyat kaydediliyor...");
 
   try {
-
-    const sonuc = await jsonpIstek({
-      action: "submit",
-      data: JSON.stringify(veri)
-    });
-
+    const sonuc = await jsonpIstek({ action: "submit", data: JSON.stringify(veri) });
     durumYaz(sonuc.mesaj);
-
     lotlar = [];
+    lotBilgi = {};
+    onayliLotlar = [];
     hedefAdet = 0;
-
     lotListesiniGuncelle();
-
     document.getElementById("kameraButon").disabled = false;
-
     buton.disabled = true;
-
   } catch (hata) {
-
     durumYaz("Kayıt hatası: " + hata.message);
-
     buton.disabled = false;
-
   }
-
 }
 
-
-// Sayfa açılışı
 lotListesiniGuncelle();
 sayfayiHazirla();
-
 </script>
-
 </body>
 </html>
-
 
